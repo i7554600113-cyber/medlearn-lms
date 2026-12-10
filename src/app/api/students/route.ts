@@ -22,6 +22,20 @@ export async function GET(req: NextRequest) {
   return json({ students: out });
 }
 
+export async function DELETE(req: NextRequest) {
+  const user = await getSessionUser();
+  if (!user || user.role !== "ADMIN") return json({ error: "Admin only." }, 403);
+  const id = req.nextUrl.searchParams.get("id");
+  const target: any = await queryOne("SELECT * FROM users WHERE id=$1 AND role='STUDENT'", [id || ""]);
+  if (!target) return json({ error: "Student not found." }, 404);
+  if (target.id === user.id) return json({ error: "You cannot delete yourself." }, 400);
+  await query("DELETE FROM quizzes WHERE created_by_id=$1", [id]);
+  await query("DELETE FROM materials WHERE uploaded_by_id=$1", [id]);
+  await query("DELETE FROM announcements WHERE author_id=$1", [id]);
+  await query("DELETE FROM users WHERE id=$1", [id]);
+  return json({ ok: true });
+}
+
 export async function PATCH(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return json({ error: "Please log in." }, 401);

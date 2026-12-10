@@ -817,7 +817,12 @@ function StudentsView({ setMsg }: any) {
               <td><button className="btn btn-ghost" style={{ padding: "6px 10px" }} onClick={async () => {
                 try { await api("/api/students", { method: "PATCH", body: JSON.stringify({ id: s.id, isActive: !s.isActive }) }); setMsg({ type: "ok", text: s.isActive ? "Student deactivated." : "Student activated." }); load(); }
                 catch (e: any) { setMsg({ type: "error", text: e.message }); }
-              }}>{s.isActive ? "Deactivate" : "Activate"}</button></td>
+              }}>{s.isActive ? "Deactivate" : "Activate"}</button>
+              <button className="btn btn-ghost" style={{ padding: "6px 10px", color: "#b91c1c", marginLeft: 6 }} onClick={async () => {
+                if (!confirm(`Delete student ${s.name} (${s.email}) permanently? This cannot be undone.`)) return;
+                try { await api(`/api/students?id=${s.id}`, { method: "DELETE" }); setMsg({ type: "ok", text: "Student deleted." }); load(); }
+                catch (e: any) { setMsg({ type: "error", text: e.message }); }
+              }}>Delete</button></td>
             </tr>
           ))}</tbody></table>
         {list.length === 0 && <p style={{ color: "#64748b" }}>No students registered yet.</p>}
@@ -872,6 +877,11 @@ function TeachersView({ semesters, setMsg }: any) {
               try { await api("/api/teachers", { method: "PATCH", body: JSON.stringify({ id: t.id, isActive: !t.isActive }) }); setMsg({ type: "ok", text: t.isActive ? "Teacher deactivated." : "Teacher activated." }); load(); }
               catch (e: any) { setMsg({ type: "error", text: e.message }); }
             }}>{t.isActive ? "Deactivate" : "Activate"}</button>
+            <button className="btn btn-ghost" style={{ padding: "6px 10px", color: "#b91c1c", marginLeft: 6 }} onClick={async () => {
+              if (!confirm(`Delete teacher ${t.name} (${t.email}) permanently? This cannot be undone.`)) return;
+              try { await api(`/api/teachers?id=${t.id}`, { method: "DELETE" }); setMsg({ type: "ok", text: "Teacher deleted." }); load(); }
+              catch (e: any) { setMsg({ type: "error", text: e.message }); }
+            }}>Delete</button>
           </div>
         </div>
       ))}
