@@ -204,7 +204,12 @@ function Shell({ me, semesters, view, setView, onLogout, refresh, msg, setMsg }:
           <button key={k} className={`navbtn ${view === k ? "active" : ""}`} onClick={() => setView(k)}>{label}</button>
         ))}
         <div style={{ marginTop: "auto", paddingTop: 16 }}>
-          <div style={{ fontSize: 13, color: "#bfdbfe", marginBottom: 8 }}>{me.user.name}<br />{me.user.email}<br /><span className="badge badge-info">{role}</span></div>
+          <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 8 }}>
+            {me.user.avatarUrl
+              ? <img src={me.user.avatarUrl} alt="" style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover" }} />
+              : <div style={{ width: 36, height: 36, borderRadius: "50%", background: "#1e40af", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>{me.user.name.charAt(0)}</div>}
+            <div style={{ fontSize: 13, color: "#bfdbfe" }}>{me.user.name}<br />{me.user.email}<br /><span className="badge badge-info">{role}</span></div>
+          </div>
           <button className="btn btn-light" style={{ width: "100%" }} onClick={onLogout}>Log out</button>
         </div>
       </aside>
@@ -246,11 +251,22 @@ function ViewRouter({ me, semesters, view, setView, refresh, setMsg }: any) {
 /* ---------------- SHARED SMALL VIEWS ---------------- */
 function ProfileView({ me, refresh, setMsg }: any) {
   const [f, setF] = useState({ name: me.user.name, phone: me.user.phone, whatsapp: me.user.whatsapp, address: me.user.address || "", qualification: me.user.qualification || "" });
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(me.user.avatarUrl || null);
+  const [avatarMsg, setAvatarMsg] = useState("");
+  const onPic = (e: any) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setAvatarMsg("Please choose an image file (JPG or PNG)."); return; }
+    if (file.size > 2 * 1024 * 1024) { setAvatarMsg("Picture is too large — max 2 MB."); return; }
+    const reader = new FileReader();
+    reader.onload = () => { setAvatarUrl(String(reader.result)); setAvatarMsg(""); };
+    reader.readAsDataURL(file);
+  };
   const save = async (e: any) => {
     e.preventDefault();
     try {
       const path = me.user.role === "TEACHER" ? "/api/teachers" : "/api/students";
-      await api(path, { method: "PATCH", body: JSON.stringify({ id: me.user.id, ...f }) });
+      await api(path, { method: "PATCH", body: JSON.stringify({ id: me.user.id, ...f, avatarUrl: avatarUrl || "" }) });
       setMsg({ type: "ok", text: "Profile updated." }); await refresh();
     } catch (e: any) { setMsg({ type: "error", text: e.message }); }
   };
@@ -258,10 +274,17 @@ function ProfileView({ me, refresh, setMsg }: any) {
     <div className="card">
       <h2 style={{ color: "#0b2a5b", marginTop: 0 }}>My Profile</h2>
       <div style={{ display: "flex", gap: 16, alignItems: "center", marginBottom: 12 }}>
-        <div style={{ width: 72, height: 72, borderRadius: "50%", background: "#0b2a5b", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, fontWeight: 800 }}>{me.user.name.charAt(0)}</div>
+        {avatarUrl
+          ? <img src={avatarUrl} alt="Profile picture" style={{ width: 72, height: 72, borderRadius: "50%", objectFit: "cover" }} />
+          : <div style={{ width: 72, height: 72, borderRadius: "50%", background: "#0b2a5b", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, fontWeight: 800 }}>{me.user.name.charAt(0)}</div>}
         <div><b style={{ fontSize: 18 }}>{me.user.name}</b><br />{me.user.email}<br /><span className="badge badge-info">{me.user.role}</span></div>
       </div>
-      <form onSubmit={save}>
+      <label>Profile picture</label>
+      <input type="file" accept="image/*" onChange={onPic} />
+      <small style={{ color: "#64748b", display: "block", marginTop: 4 }}>JPG or PNG, max 2 MB. It shows on your profile, dashboard and sidebar.</small>
+      {avatarMsg && <div style={{ color: "#b91c1c", marginTop: 4 }}>{avatarMsg}</div>}
+      {avatarUrl && <button type="button" className="btn btn-light" style={{ marginTop: 8 }} onClick={() => setAvatarUrl(null)}>Remove picture</button>}
+      <form onSubmit={save} style={{ marginTop: 12 }}>
         <label>Full name</label><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <label>Phone number</label><input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
         <label>WhatsApp number</label><input value={f.whatsapp} onChange={(e) => setF({ ...f, whatsapp: e.target.value })} />
@@ -392,7 +415,9 @@ function StudentDashboard({ me, semesters, setView, refresh, setMsg }: any) {
     <div>
       <h2 style={{ color: "#0b2a5b" }}>Welcome, {me.user.name} 👋</h2>
       <div className="card" style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
-        <div style={{ width: 64, height: 64, borderRadius: "50%", background: "#0b2a5b", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, fontWeight: 800 }}>{me.user.name.charAt(0)}</div>
+        {me.user.avatarUrl
+          ? <img src={me.user.avatarUrl} alt="Profile picture" style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover" }} />
+          : <div style={{ width: 64, height: 64, borderRadius: "50%", background: "#0b2a5b", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, fontWeight: 800 }}>{me.user.name.charAt(0)}</div>}
         <div>
           <b>{me.user.name}</b> • {me.user.email}<br />
           📞 {me.user.phone} • 💬 {me.user.whatsapp}<br />

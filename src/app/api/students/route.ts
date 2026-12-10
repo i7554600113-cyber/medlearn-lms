@@ -26,6 +26,7 @@ export async function PATCH(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return json({ error: "Please log in." }, 401);
   const { id, name, phone, whatsapp, avatarUrl, isActive } = await req.json();
+  if (avatarUrl && String(avatarUrl).length > 3_000_000) return json({ error: "Profile picture is too large (max 2 MB)." }, 400);
   const target: any = await queryOne("SELECT * FROM users WHERE id=$1", [id]);
   if (!target) return json({ error: "User not found." }, 404);
   const isSelf = user.id === id;
