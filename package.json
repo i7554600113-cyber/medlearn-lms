@@ -1,8 +1,8 @@
 {
-  "name": "medlearn-lms",
+  "name": "study-house",
   "version": "1.0.0",
   "private": true,
-  "description": "MedLearn LMS \u2014 medical & BS students learning management system (Student / Teacher / Admin portals)",
+  "description": "Study House \u2014 medical & BS students learning management system (Student / Teacher / Admin portals)",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

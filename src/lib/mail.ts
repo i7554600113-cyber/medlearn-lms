@@ -37,11 +37,11 @@ export async function sendOtpEmail(to: string, code: string, purpose: "REGISTER"
   if (!isMailConfigured()) return { sent: false, reason: "SMTP not configured" };
   const subject =
     purpose === "REGISTER"
-      ? "MedLearn LMS — Your verification code"
-      : "MedLearn LMS — Password reset code";
+      ? "Study House — Your verification code"
+      : "Study House — Password reset code";
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;border:1px solid #dbe4f0;border-radius:12px;padding:24px">
-      <h2 style="color:#0b2a5b;margin:0 0 8px">MedLearn LMS</h2>
+      <h2 style="color:#0b2a5b;margin:0 0 8px">Study House</h2>
       <p style="color:#334155">Your 6-digit verification code is:</p>
       <p style="font-size:32px;letter-spacing:8px;font-weight:800;color:#0b2a5b;text-align:center">${code}</p>
       <p style="color:#334155">It expires in <b>10 minutes</b>. Do not share it with anyone.</p>

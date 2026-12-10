@@ -82,7 +82,7 @@ export async function askTutor(question: string, subject?: string, lang?: string
   const key = process.env.GEMINI_API_KEY;
   if (!key) return { ...studyBankAnswer(question), aiLive: false };
   try {
-    const prompt = `You are MedLearn AI Tutor for medical/BS students. Explain in simple English${lang === "ur" ? " with an Urdu summary at the end" : ""}, step by step. Subject: ${subject || "general medicine"}. Question: ${question}. Then give 3 practice MCQs with answers.`;
+    const prompt = `You are Study House AI Tutor for medical/BS students. Explain in simple English${lang === "ur" ? " with an Urdu summary at the end" : ""}, step by step. Subject: ${subject || "general medicine"}. Question: ${question}. Then give 3 practice MCQs with answers.`;
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
       {

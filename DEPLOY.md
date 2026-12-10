@@ -1,4 +1,4 @@
-# Deploy MedLearn LMS on Railway (free tier)
+# Deploy Study House on Railway (free tier)
 
 Railway-only deployment (as requested). No code or credentials are in this repo —
 everything secret goes in as Railway environment variables.
@@ -36,7 +36,7 @@ Without this step, OTP codes are shown on screen with an honest
 1. **Google Account → Security → 2-Step Verification → turn ON**
    (an App Password cannot be created without 2-Step Verification).
 2. **Google Account → Security → App passwords** (search "App passwords" if
-   hidden) → create one, app name e.g. `MedLearn LMS` → Google shows a
+   hidden) → create one, app name e.g. `Study House` → Google shows a
    **16-character password**. Copy it now — it is shown only once.
    **This is NOT your Gmail login password. Never share it or commit it.**
 3. In Railway, select the web service → **Variables** → add:

@@ -43,7 +43,7 @@ export default function App() {
 
   const refresh = async () => { await loadMe(); await loadSemesters(); };
 
-  if (loading) return <div style={{ padding: 40, textAlign: "center" }}>Loading MedLearn LMS…</div>;
+  if (loading) return <div style={{ padding: 40, textAlign: "center" }}>Loading Study House…</div>;
 
   if (!me) {
     return <AuthScreen mode={authMode} setMode={setAuthMode} needsSetup={needsSetup} onDone={refresh} msg={msg} setMsg={setMsg} />;
@@ -110,7 +110,7 @@ function AuthScreen({ mode, setMode, needsSetup, onDone, msg, setMsg }: any) {
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "linear-gradient(135deg,#0b2a5b,#1e5aa8)" }}>
       <div style={{ display: "flex", maxWidth: 920, width: "100%", background: "#fff", borderRadius: 16, overflow: "hidden", boxShadow: "0 20px 60px rgba(0,0,0,.3)" }}>
         <div style={{ flex: 1, background: "#0b2a5b", color: "#fff", padding: 32, display: "flex", flexDirection: "column", justifyContent: "center" }} className="hide-mobile">
-          <h1 style={{ fontSize: 34, margin: "0 0 8px" }}>MedLearn LMS</h1>
+          <h1 style={{ fontSize: 34, margin: "0 0 8px" }}>Study House</h1>
           <p style={{ color: "#bfdbfe", lineHeight: 1.6 }}>Learn Smarter. Practice Better.<br />Medical &amp; BS students — Anatomy, Physiology, Biochemistry and more.</p>
           <p style={{ color: "#93c5fd", fontSize: 13 }}>Student • Teacher • Admin portals<br />Semesters • Quizzes • AI Tutor • Mind Maps</p>
         </div>
@@ -198,7 +198,7 @@ function Shell({ me, semesters, view, setView, onLogout, refresh, msg, setMsg }:
   return (
     <div className="sidebar-wrap" style={{ display: "flex", minHeight: "100vh" }}>
       <aside className="sidebar" style={{ width: 240, background: "#0b2a5b", color: "#fff", padding: 18, display: "flex", flexDirection: "column" }}>
-        <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>MedLearn LMS</div>
+        <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Study House</div>
         <div style={{ color: "#93c5fd", fontSize: 12, marginBottom: 18 }}>Medical &amp; BS Students</div>
         {nav.map(([k, label]) => (
           <button key={k} className={`navbtn ${view === k ? "active" : ""}`} onClick={() => setView(k)}>{label}</button>

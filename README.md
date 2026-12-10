@@ -1,4 +1,4 @@
-# MedLearn LMS — Production
+# Study House — Production
 
 A complete Learning Management System for medical & BS students, with three
 portals: **Student**, **Teacher** and **Admin**.
@@ -63,3 +63,12 @@ src/components/     App.tsx — the full portal UI (auth + 3 dashboards)
 db/schema.sql       PostgreSQL schema (all entities)
 scripts/            init-db.mjs (schema + seed), start.js (Railway boot)
 ```
+
+## Install as a phone app (iPhone & Android — free, no App Store needed)
+
+Study House is a PWA (installable web app). It runs on iPhone and Android from the same public link — no App Store / Play Store account needed:
+
+- **iPhone (Safari):** open the public link → Share button → "Add to Home Screen" → the Study House icon appears on the home screen and opens full-screen like an app.
+- **Android (Chrome):** open the public link → menu (⋮) → "Install app" / "Add to Home screen" → the Study House icon appears in the app drawer.
+
+A native App Store / Play Store app is a separate step: it needs a paid Apple Developer account ($99/year) or Google Play account ($25 one-time), plus a native wrapper build — ask if you want that later.
