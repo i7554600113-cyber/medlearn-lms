@@ -191,9 +191,9 @@ function Shell({ me, semesters, view, setView, onLogout, refresh, msg, setMsg }:
   const role = me.user.role;
   const nav: [string, string][] =
     role === "ADMIN"
-      ? [["dashboard", "Overview"], ["students", "Students"], ["teachers", "Teachers"], ["enrollments", "Enrollments"], ["semesters", "Semesters & Subjects"], ["announcements", "Announcements"], ["whatsapp", "WhatsApp Groups"], ["results", "Results"], ["mindmaps", "Mind Maps"], ["profile", "My Profile"]]
+      ? [["dashboard", "Overview"], ["students", "Students"], ["teachers", "Teachers"], ["enrollments", "Enrollments"], ["semesters", "Semesters & Subjects"], ["materials", "📁 Materials Dashboard"], ["announcements", "Announcements"], ["whatsapp", "WhatsApp Groups"], ["results", "Results"], ["mindmaps", "Mind Maps"], ["profile", "My Profile"]]
       : role === "TEACHER"
-        ? [["dashboard", "Dashboard"], ["subjects", "My Subjects"], ["results", "Quiz Results"], ["announcements", "Announcements"], ["mindmaps", "Mind Maps"], ["profile", "My Profile"]]
+        ? [["dashboard", "Dashboard"], ["subjects", "My Subjects"], ["materials", "📁 Materials Dashboard"], ["results", "Quiz Results"], ["announcements", "Announcements"], ["mindmaps", "Mind Maps"], ["profile", "My Profile"]]
         : [["dashboard", "Dashboard"], ["subjects", "My Courses"], ["quizzes", "Quizzes & Results"], ["tutor", "AI Tutor"], ["mindmaps", "Mind Maps"], ["notes", "My Ideas & Notes"], ["announcements", "Announcements"], ["profile", "My Profile"]];
   return (
     <div className="sidebar-wrap" style={{ display: "flex", minHeight: "100vh" }}>
@@ -228,6 +228,7 @@ function ViewRouter({ me, semesters, view, setView, refresh, setMsg }: any) {
   if (view === "tutor") return <TutorView setMsg={setMsg} />;
   if (view === "mindmaps") return <MindMapsView me={me} semesters={semesters} setMsg={setMsg} />;
   if (view === "notes") return <NotesView me={me} semesters={semesters} setMsg={setMsg} />;
+  if (view === "materials" && (role === "ADMIN" || role === "TEACHER")) return <MaterialsView me={me} setView={setView} setMsg={setMsg} />;
   if (role === "ADMIN") {
     if (view === "students") return <StudentsView setMsg={setMsg} />;
     if (view === "teachers") return <TeachersView semesters={semesters} setMsg={setMsg} />;
@@ -249,6 +250,56 @@ function ViewRouter({ me, semesters, view, setView, refresh, setMsg }: any) {
 }
 
 /* ---------------- SHARED SMALL VIEWS ---------------- */
+function MaterialsView({ me, setView, setMsg }: any) {
+  const [list, setList] = useState<any[]>([]);
+  const [filter, setFilter] = useState("ALL");
+  const load = useCallback(async () => {
+    try { const d = await api("/api/materials"); setList(d.materials || []); } catch (e: any) { setMsg({ type: "error", text: e.message }); }
+  }, [setMsg]);
+  useEffect(() => { load(); }, [load]);
+  const isTeacher = me.user.role === "TEACHER";
+  const counts = (k: string) => list.filter((m: any) => k === "ALL" ? true : k === "PDF_SLIDES" ? (m.kind === "PDF" || m.kind === "SLIDES") : m.kind === k).length;
+  const shown = list.filter((m: any) => filter === "ALL" ? true : filter === "PDF_SLIDES" ? (m.kind === "PDF" || m.kind === "SLIDES") : m.kind === filter);
+  const iconFor = (kind: string) => kind === "PDF" ? "📕" : kind === "SLIDES" ? "📊" : kind === "VIDEO" || kind === "YOUTUBE" ? "🎬" : kind === "PAST_PAPER" ? "📝" : "📄";
+  return (
+    <div>
+      <h2 style={{ color: "#0b2a5b" }}>📁 Materials Dashboard</h2>
+      <p style={{ color: "#64748b" }}>All uploaded PDFs, slides, videos and notes — {isTeacher ? "for your assigned subjects" : "across all subjects"}.</p>
+      <div className="grid grid-3">
+        <div className="stat"><b>{counts("PDF")}</b><span>📕 PDF Notes</span></div>
+        <div className="stat"><b>{counts("SLIDES")}</b><span>📊 Lecture Slides</span></div>
+        <div className="stat"><b>{counts("ALL")}</b><span>All materials</span></div>
+        <div className="stat"><b>{counts("VIDEO") + counts("YOUTUBE")}</b><span>🎬 Videos</span></div>
+        <div className="stat"><b>{counts("PAST_PAPER")}</b><span>📝 Past Papers</span></div>
+        <div className="stat"><b>{counts("NOTES") + counts("IMPORTANT_QS")}</b><span>📄 Notes &amp; Questions</span></div>
+      </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
+        {[["ALL", "All"], ["PDF_SLIDES", "📕📊 PDF & Slides"], ["PDF", "📕 PDF only"], ["SLIDES", "📊 Slides only"], ["VIDEO", "🎬 Videos"]].map(([k, label]: any) => (
+          <button key={k} className={`btn ${filter === k ? "" : "btn-light"}`} style={{ padding: "6px 12px" }} onClick={() => setFilter(k)}>{label}</button>
+        ))}
+        {isTeacher && <button className="btn" style={{ marginLeft: "auto" }} onClick={() => setView("subjects")}>📤 Upload PDF / Slides</button>}
+      </div>
+      {shown.length === 0 && <div className="card">No materials found for this filter yet.</div>}
+      {shown.map((m: any) => (
+        <div key={m.id} className="card">
+          <span style={{ fontSize: 20 }}>{iconFor(m.kind)}</span> <span className="badge badge-info">{KIND_LABEL[m.kind] || m.kind}</span> <b>{m.title}</b>
+          <div style={{ color: "#64748b", fontSize: 13, marginTop: 4 }}>{m.subjectName} • {m.semesterName} • By {m.uploadedBy?.name} • {new Date(m.createdAt).toLocaleString()}</div>
+          {m.description && <p style={{ margin: "6px 0" }}>{m.description}</p>}
+          <div style={{ marginTop: 8, display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {m.url && <a className="btn btn-light" href={m.url} target="_blank" rel="noreferrer">Open link ↗</a>}
+            {m.fileData && <a className="btn btn-light" href={m.fileData} download={m.fileName || "file"}>⬇ Download {m.fileName || "file"}</a>}
+            <button className="btn btn-danger" style={{ padding: "6px 12px" }} onClick={async () => {
+              if (!confirm("Delete this material?")) return;
+              try { await api(`/api/materials?id=${m.id}`, { method: "DELETE" }); setMsg({ type: "ok", text: "Material deleted." }); load(); }
+              catch (e: any) { setMsg({ type: "error", text: e.message }); }
+            }}>Delete</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ProfileView({ me, refresh, setMsg }: any) {
   const [f, setF] = useState({ name: me.user.name, phone: me.user.phone, whatsapp: me.user.whatsapp, address: me.user.address || "", qualification: me.user.qualification || "" });
   const [avatarUrl, setAvatarUrl] = useState<string | null>(me.user.avatarUrl || null);
@@ -667,7 +718,7 @@ function TeacherSubjectsView({ me, setMsg }: any) {
       <div className="grid grid-2">
         {subjects.map((s: any) => (
           <button key={s.id} className="card" style={{ textAlign: "left", cursor: "pointer" }} onClick={() => setPicked(s)}>
-            <b style={{ color: "#0b2a5b", fontSize: 17 }}>{s.name}</b><br /><small style={{ color: "#64748b" }}>{s.semester?.name}</small>
+            <span style={{ fontSize: 22 }}>📤</span> <b style={{ color: "#0b2a5b", fontSize: 17 }}>{s.name}</b><br /><small style={{ color: "#64748b" }}>{s.semester?.name} • Tap to upload PDF / Slides</small>
           </button>
         ))}
       </div>
@@ -677,8 +728,9 @@ function TeacherSubjectsView({ me, setMsg }: any) {
     <div>
       <button className="btn btn-ghost" onClick={() => setPicked(null)}>← My subjects</button>
       <h2 style={{ color: "#0b2a5b" }}>{picked.name} — {picked.semester?.name}</h2>
-      <div className="card">
-        <b>Upload material</b>
+      <button className="btn" style={{ marginBottom: 12 }} onClick={() => document.getElementById("upload-form")?.scrollIntoView({ behavior: "smooth" })}>📤 Upload PDF / Slides</button>
+      <div className="card" id="upload-form">
+        <b>📤 Upload material</b>
         <form onSubmit={async (e) => {
           e.preventDefault();
           try {
@@ -709,6 +761,7 @@ function TeacherSubjectsView({ me, setMsg }: any) {
           <span className="badge badge-info">{KIND_LABEL[m.kind] || m.kind}</span> <b>{m.title}</b>
           <div style={{ marginTop: 6 }}>
             {m.url && <a href={m.url} target="_blank" rel="noreferrer">Open link ↗</a>}
+            {m.fileData && <a className="btn btn-light" style={{ marginLeft: 8, padding: "6px 12px" }} href={m.fileData} download={m.fileName || "file"}>⬇ Download {m.fileName || "file"}</a>}
             <button className="btn btn-danger" style={{ marginLeft: 8, padding: "6px 12px" }} onClick={async () => {
               if (!confirm("Delete this material?")) return;
               await api(`/api/materials?id=${m.id}`, { method: "DELETE" }); load(picked.id);

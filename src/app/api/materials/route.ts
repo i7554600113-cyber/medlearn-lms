@@ -17,7 +17,34 @@ export async function GET(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return json({ error: "Please log in." }, 401);
   const subjectId = req.nextUrl.searchParams.get("subjectId");
-  if (!subjectId) return json({ error: "subjectId is required." }, 400);
+  const mapRow = (m: any) => ({ ...m, uploadedBy: { name: m.uploader_name }, createdAt: m.created_at, subjectId: m.subject_id, subjectName: m.subject_name, semesterName: m.semester_name, uploadedById: m.uploaded_by_id, fileData: m.file_data, fileName: m.file_name });
+  if (!subjectId) {
+    // Materials dashboard: all materials the user is allowed to see.
+    let rows: any[];
+    if (user.role === "ADMIN") {
+      rows = await query(
+        `SELECT m.*, u.name AS uploader_name, sub.name AS subject_name, sem.name AS semester_name FROM materials m
+         JOIN users u ON u.id = m.uploaded_by_id JOIN subjects sub ON sub.id = m.subject_id JOIN semesters sem ON sem.id = sub.semester_id
+         ORDER BY m.created_at DESC`,
+        []
+      );
+    } else if (user.role === "TEACHER") {
+      rows = await query(
+        `SELECT m.*, u.name AS uploader_name, sub.name AS subject_name, sem.name AS semester_name FROM materials m
+         JOIN users u ON u.id = m.uploaded_by_id JOIN subjects sub ON sub.id = m.subject_id JOIN semesters sem ON sem.id = sub.semester_id
+         WHERE m.subject_id IN (SELECT subject_id FROM teacher_assignments WHERE teacher_id=$1) ORDER BY m.created_at DESC`,
+        [user.id]
+      );
+    } else {
+      rows = await query(
+        `SELECT m.*, u.name AS uploader_name, sub.name AS subject_name, sem.name AS semester_name FROM materials m
+         JOIN users u ON u.id = m.uploaded_by_id JOIN subjects sub ON sub.id = m.subject_id JOIN semesters sem ON sem.id = sub.semester_id
+         WHERE sub.semester_id IN (SELECT semester_id FROM enrollments WHERE user_id=$1 AND status='APPROVED') ORDER BY m.created_at DESC`,
+        [user.id]
+      );
+    }
+    return json({ materials: rows.map(mapRow) });
+  }
   const subject: any = await queryOne("SELECT * FROM subjects WHERE id=$1", [subjectId]);
   if (!subject) return json({ error: "Subject not found." }, 404);
   if (user.role === "STUDENT" && !(await approved(user.id, subject.semester_id)))
