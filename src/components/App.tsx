@@ -115,6 +115,7 @@ function AuthScreen({ mode, setMode, needsSetup, onDone, msg, setMsg }: any) {
           <p style={{ color: "#93c5fd", fontSize: 13 }}>Student • Teacher • Admin portals<br />Semesters • Quizzes • AI Tutor • Mind Maps</p>
         </div>
         <div style={{ flex: 1, padding: 28 }}>
+          <div style={{ textAlign: "center", marginBottom: 8 }}><img src="/logo.png" alt="Study House" style={{ width: 190, maxWidth: "80%" }} /></div>
           <h2 style={{ color: "#0b2a5b", marginTop: 0 }}>
             {needsSetup ? "Create the first Admin" : mode === "register" ? "Create student account" : mode === "forgot" ? "Forgot password" : mode === "setup" ? "Admin setup" : "Welcome back"}
           </h2>
