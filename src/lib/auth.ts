@@ -44,6 +44,7 @@ export function publicUser(u: any) {
     id: u.id, name: u.name, email: u.email, phone: u.phone, whatsapp: u.whatsapp,
     role: u.role, isActive: u.isActive, isVerified: u.isVerified,
     avatarUrl: u.avatarUrl, address: u.address, qualification: u.qualification,
+    description: u.description, cvName: u.cvName,
     createdAt: u.createdAt,
   };
 }

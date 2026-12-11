@@ -59,18 +59,23 @@ export async function DELETE(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return json({ error: "Please log in." }, 401);
-  const { id, name, phone, whatsapp, qualification, address, avatarUrl, isActive, subjectIds } = await req.json();
+  const { id, name, phone, whatsapp, qualification, address, avatarUrl, isActive, subjectIds, description, cvData, cvName } = await req.json();
   if (avatarUrl && String(avatarUrl).length > 3_000_000) return json({ error: "Profile picture is too large (max 2 MB)." }, 400);
+  if (cvData && String(cvData).length > 7_500_000) return json({ error: "CV file is too large (max 5 MB)." }, 400);
   const target: any = await queryOne("SELECT * FROM users WHERE id=$1", [id]);
   if (!target) return json({ error: "User not found." }, 404);
   const isSelf = user.id === id;
   const isAdmin = user.role === "ADMIN";
   if (!isSelf && !isAdmin) return json({ error: "Not allowed." }, 403);
+  const cvDataVal = cvData === undefined ? target.cv_data : cvData === "" ? null : cvData;
+  const cvNameVal = cvData === undefined ? target.cv_name : cvData === "" ? null : (cvName || "cv.pdf");
   const updated: any = await queryOne(
     `UPDATE users SET name=COALESCE($2,name), phone=COALESCE($3,phone), whatsapp=COALESCE($4,whatsapp),
-       qualification=$5, address=$6, avatar_url=$7, is_active=COALESCE($8,is_active), updated_at=now()
+       qualification=$5, address=$6, avatar_url=$7, is_active=COALESCE($8,is_active),
+       description=COALESCE($9,description), cv_data=$10, cv_name=$11, updated_at=now()
      WHERE id=$1 RETURNING *`,
-    [id, name || null, phone ?? null, whatsapp ?? null, qualification ?? target.qualification, address ?? target.address, avatarUrl ?? target.avatar_url, isAdmin && isActive !== undefined ? isActive : null]
+    [id, name || null, phone ?? null, whatsapp ?? null, qualification ?? target.qualification, address ?? target.address, avatarUrl ?? target.avatar_url, isAdmin && isActive !== undefined ? isActive : null,
+     description ?? null, cvDataVal, cvNameVal]
   );
   if (isAdmin && Array.isArray(subjectIds) && target.role === "TEACHER") {
     await query("DELETE FROM teacher_assignments WHERE teacher_id=$1", [id]);

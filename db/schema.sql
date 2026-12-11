@@ -23,6 +23,11 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- CV + description for admin/teacher profiles (added 2026-12-11)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS cv_data TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS cv_name TEXT;
+
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
   token TEXT NOT NULL UNIQUE,

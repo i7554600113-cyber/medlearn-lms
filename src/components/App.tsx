@@ -382,9 +382,20 @@ function AdminUploadView({ semesters, setMsg }: any) {
 }
 
 function ProfileView({ me, refresh, setMsg }: any) {
-  const [f, setF] = useState({ name: me.user.name, phone: me.user.phone, whatsapp: me.user.whatsapp, address: me.user.address || "", qualification: me.user.qualification || "" });
+  const [f, setF] = useState({ name: me.user.name, phone: me.user.phone, whatsapp: me.user.whatsapp, address: me.user.address || "", qualification: me.user.qualification || "", description: me.user.description || "" });
   const [avatarUrl, setAvatarUrl] = useState<string | null>(me.user.avatarUrl || null);
   const [avatarMsg, setAvatarMsg] = useState("");
+  const [cvName, setCvName] = useState<string | null>(me.user.cvName || null);
+  const [cvData, setCvData] = useState<string | undefined>(undefined);
+  const [cvMsg, setCvMsg] = useState("");
+  const onCv = (e: any) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { setCvMsg("CV file is too large — max 5 MB."); return; }
+    const reader = new FileReader();
+    reader.onload = () => { setCvData(String(reader.result)); setCvName(file.name); setCvMsg(""); };
+    reader.readAsDataURL(file);
+  };
   const onPic = (e: any) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -398,7 +409,7 @@ function ProfileView({ me, refresh, setMsg }: any) {
     e.preventDefault();
     try {
       const path = me.user.role === "TEACHER" ? "/api/teachers" : "/api/students";
-      await api(path, { method: "PATCH", body: JSON.stringify({ id: me.user.id, ...f, avatarUrl: avatarUrl || "" }) });
+      await api(path, { method: "PATCH", body: JSON.stringify({ id: me.user.id, ...f, avatarUrl: avatarUrl || "", ...(cvData !== undefined ? { cvData, cvName: cvName || "" } : {}) }) });
       setMsg({ type: "ok", text: "Profile updated." }); await refresh();
     } catch (e: any) { setMsg({ type: "error", text: e.message }); }
   };
@@ -422,6 +433,22 @@ function ProfileView({ me, refresh, setMsg }: any) {
         <label>WhatsApp number</label><input value={f.whatsapp} onChange={(e) => setF({ ...f, whatsapp: e.target.value })} />
         {me.user.role === "TEACHER" && (<><label>Qualification / lecture details</label><input value={f.qualification} onChange={(e) => setF({ ...f, qualification: e.target.value })} /></>)}
         <label>Address</label><input value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />
+        {(me.user.role === "ADMIN" || me.user.role === "TEACHER") && (<>
+          <label>Description / About</label>
+          <textarea rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="Write a short description about yourself…" />
+          <label>📄 CV</label>
+          {cvName ? (
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <span>📄 {cvName}</span>
+              {cvData === undefined && <a className="btn btn-light" style={{ padding: "6px 12px" }} href={`/api/cv?userId=${me.user.id}`}>⬇ Download CV</a>}
+              {cvData !== undefined && cvData !== "" && <small style={{ color: "#64748b" }}>Save changes to upload this CV.</small>}
+              <button type="button" className="btn btn-light" style={{ padding: "6px 12px" }} onClick={() => { setCvData(""); setCvName(null); }}>Remove CV</button>
+            </div>
+          ) : <small style={{ color: "#64748b", display: "block" }}>No CV uploaded yet.</small>}
+          <input type="file" accept=".pdf,.doc,.docx,application/pdf" onChange={onCv} />
+          <small style={{ color: "#64748b", display: "block", marginTop: 4 }}>PDF or Word file, max 5 MB.</small>
+          {cvMsg && <div style={{ color: "#b91c1c", marginTop: 4 }}>{cvMsg}</div>}
+        </>)}
         <button className="btn" style={{ marginTop: 14 }}>Save changes</button>
       </form>
     </div>
@@ -1007,6 +1034,8 @@ function TeachersView({ semesters, setMsg }: any) {
           <b>{t.name}</b> • {t.email} • {t.phone}<br />
           <small style={{ color: "#64748b" }}>{t.qualification || ""} {t.isActive ? "" : "— DEACTIVATED"}</small><br />
           Assigned: {(t.assignments || []).map((a: any) => `${a.subject.name} (${a.subject.semester?.name})`).join(", ") || "None"}
+          {t.description && <div style={{ marginTop: 6 }}>{t.description}</div>}
+          {t.cvName && <div style={{ marginTop: 6 }}><a className="btn btn-light" style={{ padding: "6px 12px" }} href={`/api/cv?userId=${t.id}`}>📄 Download CV ({t.cvName})</a></div>}
           <div style={{ marginTop: 8 }}>
             <button className="btn btn-ghost" style={{ padding: "6px 10px" }} onClick={async () => {
               try { await api("/api/teachers", { method: "PATCH", body: JSON.stringify({ id: t.id, isActive: !t.isActive }) }); setMsg({ type: "ok", text: t.isActive ? "Teacher deactivated." : "Teacher activated." }); load(); }

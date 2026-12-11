@@ -41,9 +41,11 @@ export function mapUser(r: any) {
     avatarUrl: r.avatar_url,
     address: r.address,
     qualification: r.qualification,
+    description: r.description,
+    cvName: r.cv_name,
     createdAt: r.created_at,
   };
 }
 
 export const PUBLIC_USER_COLS =
-  "id, name, email, phone, whatsapp, role, is_active, is_verified, avatar_url, address, qualification, created_at";
+  "id, name, email, phone, whatsapp, role, is_active, is_verified, avatar_url, address, qualification, description, cv_name, created_at";
